@@ -47,7 +47,7 @@ function extras(d,j){
 function chapter(d,i){
  document.title=d.name+' · 戴思宇';document.body.setAttribute('style',cStyle(d));let next=projects[(i+1)%8];
  main.innerHTML='<section class="hero '+d.id+'"><div class="heroArt">'+pic(d.cover,d.art)+'</div><div class="wrap"><div class="lead"><div class="folio">'+pen(num(i))+star()+'<a href="#contents">'+group(i)+'</a></div><h1>'+d.name+'</h1><h2>'+d.kind+'</h2><p>'+d.lead+'</p><div class="credit">'+d.time+'　 /　'+d.stage+'<br>我的工作　'+d.role+'</div><a href="#show" class="down">'+({xing:'看产品短片',words:'看操作视频',grow:'打开日历',campus:'体验导览车',peach:'看园林升起',museum:'体验行前游戏',motion:'试试动效曲线',bed:'调节海浪'}[d.id])+'　↓</a></div></div></section>'+
- '<div class="wrap casebody">'+(d.movie?'<section class="movie" id="show"><div>'+mark('Work')+'<h2>'+d.name+' · 项目视频</h2><p>'+ (i===0?'从肩上的玩偶，到旅行后的网页记录。':'从旋钮选词、传词，到网页里写下完整的句子。')+'</p></div><video controls playsinline preload="metadata" poster="assets/'+d.poster+'" src="media/'+d.movie+'.mp4"></video></section>':'')+
+ '<div class="wrap casebody">'+(d.movie?'<section class="movie" id="show"><div>'+mark('Work')+'<h2>'+d.name+' · 项目视频</h2><p>'+ (i===0?'从肩上的玩偶，到旅行后的网页记录。':'从旋钮选词、传词，到网页里写下完整的句子。')+'</p></div><video controls playsinline preload="metadata" poster="assets/'+d.poster+'" src="media/'+d.movie+'.mp4?v=2"></video></section>':'')+
  d.pages.map((P,j)=>{
  const [title,type,files,cap,...texts]=P;const show=j===({grow:3,campus:3,peach:0,museum:3,motion:4,bed:4})[d.id];
  const txt=([b,x],k)=>'<div class="idea"><h3>'+(type==='bench'&&k<2?'<a target="_blank" rel="noopener noreferrer" href="'+d.refs[k][1]+'">'+b+' ↗</a>':b)+'</h3><p>'+x+'</p></div>';
