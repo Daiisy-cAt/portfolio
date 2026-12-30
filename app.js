@@ -1,5 +1,17 @@
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>Array.from(r.querySelectorAll(q)), main=$('main'), email='dsy24@mails.tsinghua.edu.cn',num=i=>('0'+(i+1)).slice(-2);
-const group=i=>i<5?'产品与交互设计':'用户研究与人机交互';
+const group=i=>i<5?'产品设计':'人机交互研究';
+const abilities=['产品设计','交互原型','软硬件开发','用户研究'];
+const tags=d=>'<div class="abilityTags" aria-label="项目能力">'+d.tags.map(t=>'<span>'+t+'</span>').join('')+'</div>';
+const shortcuts=()=>'<div class="shortcuts" aria-label="按能力查看作品">'+abilities.map((k,i)=>'<a href="#skills/'+i+'">'+k+' ↘</a>').join('')+'</div>';
+const summary=()=>'<div id="results"><div class="resultHeading"><h2>项目成果</h2><span class="matches" aria-live="polite"></span></div><nav class="filters" aria-label="筛选作品"><a href="#results">全部</a>'+abilities.map((k,i)=>'<a href="#skills/'+i+'">'+k+'</a>').join('')+'</nav></div>';
+function filterResults(i){
+ const opt=abilities[i],nav=$('.filters');if(!nav)return;
+ $$('a',nav).forEach((el,j)=>el.setAttribute('aria-current',j===(opt?i+1:0)?'true':'false'));
+ let found=0;
+ $$('.tile').forEach((node,k)=>{node.hidden=!!opt&&!projects[k].skills.includes(opt);if(!node.hidden)found++});
+ $$('.tiles').forEach(group=>{group.hidden=!$('.tile:not([hidden])',group)});
+ $('.matches').textContent=found+' 个项目';main.classList.toggle('focused',!!opt);
+}
 const pic=(f,s='',cl='')=>'<img class="'+cl+'" src="assets/'+f+'" alt="'+s+'" loading="lazy">';
 const cStyle=d=>'--color:'+d.color+';--paper:'+d.paper+';--ink:'+d.ink;
 const href=d=>'#case/'+d.id;
@@ -7,10 +19,11 @@ $('header').innerHTML='<nav class="wrap"><a class="brand" href="#home">'+mark('S
 $('footer').innerHTML='<div class="wrap foot">'+mark('Thanks')+'<div>戴思宇　 /　清华大学新雅书院<br><a href="mailto:'+email+'">'+email+' ↗</a></div><a href="#home">回到首页 ↑</a></div>';
 function home(){
  document.title='戴思宇 · 产品与交互设计';document.body.removeAttribute('style');
- main.innerHTML='<div class="wrap"><section class="intro" id="home"><div><h1>'+mark('Portfolio')+'</h1><h2>戴思宇　<span>产品与交互设计</span></h2><p>我在清华大学新雅书院学习智能工程与创意设计。<br>我喜欢观察人怎样使用一件东西，再动手把想法做出来。</p><a class="action" href="#contents">浏览八个项目　↓</a></div>'+pic('apple.webp','女孩靠在一颗苹果旁，用电脑做设计')+'</section>'+
- '<section id="contents"><div class="sect">'+mark('Contents')+'<h2>作品目录'+star()+'</h2></div><div class="book">'+sheet()+[0,5].map((i,g)=>'<div class="column"><h3>'+['A','B'][g]+'　'+group(i)+'</h3>'+projects.slice(i,g?8:5).map((d,j)=>'<a href="'+href(d)+'"><b>'+num(i+j)+'</b><strong>'+d.name+'</strong><small>'+d.kind+'</small><span>↗</span></a>').join('')+'</div>').join('')+'</div></section>'+
- [0,5].map((i,g)=>'<section class="tiles"><h2>'+star()+' '+group(i)+'</h2><div class="grid">'+projects.slice(i,g?8:5).map((d,j)=>'<a class="tile '+d.id+'" style="'+cStyle(d)+'" href="'+href(d)+'"><figure>'+pic(d.cover,d.art)+'</figure><h3><small>'+num(i+j)+'</small> '+d.name+'<span>↗</span></h3><p>'+d.lead+'</p></a>').join('')+'</div></section>').join('')+
- '<section id="about"><div class="portrait">'+pic('siyu.jpg','戴思宇的个人照片')+'</div><div>'+mark('About')+'<h2>你好，我是戴思宇。</h2><p>我在清华大学新雅书院读智能工程与创意设计。做项目时，我喜欢从一个具体的动作开始。比如在博物馆里，观众举起手机放大照片，再抬头找同一个细节。这个动作让我想知道，行前的网页能帮人提前看到什么？</p><p>我想做智能产品和交互设计。做研究时，我会去现场、做访谈，也会用程序拆解动效。做原型时，我能把网页指令发到设备上，再从实际操作里找问题。</p><p class="cv">2024.08 至今　 /　清华大学 · CDIE<br>GPA 3.9 / 4.0　 ·　专业第一　 ·　英语六级 661 分<br>连续两年获学业优秀奖学金</p><a class="action" href="mailto:'+email+'">给我写信 ↗</a></div></section></div>'
+ main.innerHTML='<div class="wrap"><section class="intro" id="home"><div><h1>'+mark('Portfolio')+'</h1><h2>戴思宇　<span>产品与交互设计</span></h2><p>清华大学新雅书院　·　智能工程与创意设计</p><p class="voice">我参与制作了会讲故事的旅行玩偶，独立开发了两款博物馆游戏。<br>这里收录了我从 2024 年到 2026 年的八个项目。</p>'+shortcuts()+'<a class="action" href="#contents">浏览八个项目　↓</a></div>'+pic('apple.webp','女孩靠在一颗苹果旁，用电脑做设计')+'</section>'+
+ '<section id="contents"><div class="sect">'+mark('Contents')+'<h2>作品目录'+star()+'</h2></div><div class="book">'+sheet()+[0,5].map((i,g)=>'<div class="column"><h3>'+['A','B'][g]+'　'+group(i)+'</h3>'+projects.slice(i,g?8:5).map((d,j)=>'<a href="'+href(d)+'"><b>'+num(i+j)+'</b><strong>'+d.label+'</strong><small>'+d.deliver+'</small><span>↗</span></a>').join('')+'</div>').join('')+'</div></section>'+
+ summary()+
+ [0,5].map((i,g)=>'<section class="tiles"><h2>'+star()+' '+group(i)+'</h2><div class="grid">'+projects.slice(i,g?8:5).map((d,j)=>'<a class="tile '+d.id+'" style="'+cStyle(d)+'" href="'+href(d)+'"><figure>'+pic(d.cover,d.art)+'</figure><h3><small>'+num(i+j)+'</small> '+d.name+'<span>↗</span></h3><p>'+d.brief+'</p>'+tags(d)+'</a>').join('')+'</div></section>').join('')+
+ '<section id="about"><div class="portrait">'+pic('siyu.jpg','戴思宇的个人照片')+'</div><div>'+mark('About')+'<h2>戴思宇</h2><p class="cv">清华大学新雅书院　 /　智能工程与创意设计（CDIE）<br>GPA 3.9 / 4.0　 ·　专业第一</p><p>我喜欢把不容易说清的感受，做成能亲手试的东西。比如“这周过得怎么样”，可以看七片叶子的变化。“动画有点慢”，可以拖着进度条，找到自己在等的那一帧。</p><p>做博物馆项目时，我一个人完成了现场调研、游戏设计和网页开发。做 Words in Hand 时，我负责把实体词块接到网页上，确保多按一次传词键，句子里也不会多出一个词。</p>'+shortcuts()+'<a class="action" href="mailto:'+email+'">给我写信 ↗</a></div></section></div>'
 }
 function visual(d,P,j){
  const [title,type,files,caption]=P,ar=files.split(',');
@@ -46,13 +59,13 @@ function extras(d,j){
 }
 function chapter(d,i){
  document.title=d.name+' · 戴思宇';document.body.setAttribute('style',cStyle(d));let next=projects[(i+1)%8];
- main.innerHTML='<section class="hero '+d.id+'"><div class="heroArt">'+pic(d.cover,d.art)+'</div><div class="wrap"><div class="lead"><div class="folio">'+pen(num(i))+star()+'<a href="#contents">'+group(i)+'</a></div><h1>'+d.name+'</h1><h2>'+d.kind+'</h2><p>'+d.lead+'</p><div class="credit">'+d.time+'　 /　'+d.stage+'<br>我的工作　'+d.role+'</div><a href="#show" class="down">'+({xing:'看产品短片',words:'看操作视频',grow:'打开日历',campus:'体验导览车',peach:'看园林升起',museum:'体验行前游戏',motion:'试试动效曲线',bed:'调节海浪'}[d.id])+'　↓</a></div></div></section>'+
+ main.innerHTML='<section class="hero '+d.id+'"><div class="heroArt">'+pic(d.cover,d.art)+'</div><div class="wrap"><div class="lead"><div class="folio">'+pen(num(i))+star()+'<a href="#contents">'+group(i)+'</a></div><h1>'+d.name+'</h1><h2>'+d.kind+'</h2>'+tags(d)+'<p>'+d.lead+'</p><div class="proof">'+d.proof+'</div><div class="credit">'+d.time+'　 /　'+d.stage+'<br>我的分工　'+d.role+'</div><a href="#show" class="down">'+({xing:'看产品短片',words:'看操作视频',grow:'打开日历',campus:'体验导览车',peach:'看园林升起',museum:'体验行前游戏',motion:'试试动效曲线',bed:'调节海浪'}[d.id])+'　↓</a></div></div></section>'+
  '<div class="wrap casebody">'+(d.movie?'<section class="movie" id="show"><div>'+mark('Work')+'<h2>'+d.name+' · 项目视频</h2><p>'+ (i===0?'从肩上的玩偶，到旅行后的网页记录。':'从旋钮选词、传词，到网页里写下完整的句子。')+'</p></div><video controls playsinline preload="metadata" poster="assets/'+d.poster+'" src="media/'+d.movie+'.mp4?v=2"></video></section>':'')+
  d.pages.map((P,j)=>{
  const [title,type,files,cap,...texts]=P;const show=j===({grow:3,campus:3,peach:0,museum:3,motion:4,bed:4})[d.id];
  const txt=([b,x],k)=>'<div class="idea"><h3>'+(type==='bench'&&k<2?'<a target="_blank" rel="noopener noreferrer" href="'+d.refs[k][1]+'">'+b+' ↗</a>':b)+'</h3><p>'+x+'</p></div>';
  const trunk=type==='trio'?'<div class="trio">'+texts.map((X,k)=>'<div>'+pic(files.split(',')[k],X[0])+txt(X,k)+'</div>').join('')+'</div><figcaption>'+cap+'</figcaption>'+(i===6?'<div class="scrub">'+pic('frame75.webp','拖动查看天气应用的启动画面')+'<label>逐帧查看　<output>第 75 帧</output><input type="range" min="55" max="95" step="2" value="75"></label></div>':''):'<div class="flow '+(j%2===1?'other':'')+'">'+visual(d,P,j)+'<div>'+texts.map(txt).join('')+extras(d,j)+'</div></div>';
- return '<section class="story '+(type==='trio'?'three':type)+' '+d.id+'" '+(show?'id="show"':'')+'><small>'+num(i)+' / '+num(j)+'　　'+(type==='bench'?'项目回看 · 同类案例':d.name)+'</small><h2>'+title+'</h2>'+trunk+gallery(d,j)+(type==='bench'?'<div class="benchmark"><strong>下一步想验证</strong><span>'+d.target+'</span></div>':'')+'</section>'
+ return '<section class="story '+(type==='trio'?'three':type)+' '+d.id+'" '+(show?'id="show"':'')+'><small>'+num(i)+' / '+num(j)+'　　'+(type==='bench'?'项目回看 · 同类案例':d.name)+'</small><h2>'+title+'</h2>'+trunk+gallery(d,j)+(type==='bench'?'<details class="studyPlan"><summary>后续验证计划</summary><p>'+d.target+'</p></details>':'')+'</section>'
  }).join('')+'</div><div class="after" style="'+cStyle(next)+'"><div class="wrap"><a href="#contents">← 作品目录</a><a href="'+href(next)+'">'+(i===7?'回到首项':'下一项')+'　'+next.name+' ↗</a></div></div>';
 }
 let raf=0,active='',io;
@@ -80,6 +93,7 @@ function route(){
  const hash=location.hash.slice(1),key=hash.startsWith('case/')?hash.slice(5):'home',i=projects.findIndex(d=>d.id===key);
  if(hash==='show'&&$('#show')){$('#show').scrollIntoView();return}
  if(active!==key){cancelAnimationFrame(raf);io?.disconnect();active=key;i<0?home():chapter(projects[i],i);hook()}
- const anch=document.getElementById(hash);if(anch&&hash!=='home')anch.scrollIntoView();else scrollTo(0,0)
+ if(i===-1)filterResults(hash.startsWith('skills/')?Number(hash.slice(7)):-1);else main.classList.remove('focused');
+ const anch=document.getElementById(hash.startsWith('skills/')?'results':hash);if(anch&&hash!=='home')anch.scrollIntoView();else scrollTo(0,0)
 }
 history.scrollRestoration='manual';addEventListener('hashchange',route);document.addEventListener('click',e=>{const a=e.target.closest('a');if(a?.getAttribute('href')==='#show'){e.preventDefault();$('#show')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}else if(a?.getAttribute('href')===location.hash)route()});route();
