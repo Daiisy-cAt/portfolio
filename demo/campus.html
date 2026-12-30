@@ -1,0 +1,1759 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>校园导览车 · 离线演示</title>
+    
+    
+    
+    <style>
+        :root {
+            --canvas: #f4f1fa;
+            --surface: rgba(255, 255, 255, 0.72);
+            --surface-strong: rgba(255, 255, 255, 0.86);
+            --pressed: #efebf5;
+            --text: #332f3a;
+            --muted: #635f69;
+            --purple: #7c3aed;
+            --purple-soft: #a78bfa;
+            --pink: #db2777;
+            --blue: #0ea5e9;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --danger: #ef4444;
+            --track: rgba(99, 95, 105, 0.18);
+            --deep-shadow: 30px 30px 60px #cdc6d9, -30px -30px 60px #ffffff, inset 10px 10px 20px rgba(139, 92, 246, 0.05), inset -10px -10px 20px rgba(255, 255, 255, 0.8);
+            --card-shadow: 16px 16px 32px rgba(160, 150, 180, 0.2), -10px -10px 24px rgba(255, 255, 255, 0.9), inset 6px 6px 12px rgba(139, 92, 246, 0.03), inset -6px -6px 12px rgba(255, 255, 255, 1);
+            --button-shadow: 12px 12px 24px rgba(139, 92, 246, 0.3), -8px -8px 16px rgba(255, 255, 255, 0.45), inset 4px 4px 8px rgba(255, 255, 255, 0.4), inset -4px -4px 8px rgba(0, 0, 0, 0.1);
+            --pressed-shadow: inset 10px 10px 20px #d9d4e3, inset -10px -10px 20px #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text);
+            background: radial-gradient(circle at 12% 8%, rgba(124, 58, 237, 0.08), transparent 28rem), radial-gradient(circle at 82% 18%, rgba(14, 165, 233, 0.10), transparent 26rem), var(--canvas);
+            font-family: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            overflow-x: hidden;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        button {
+            border: 0;
+            cursor: pointer;
+        }
+
+        .blobs {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .blob {
+            position: absolute;
+            width: 58vh;
+            height: 58vh;
+            border-radius: 999px;
+            filter: blur(52px);
+            opacity: 0.68;
+            animation: clay-float 9s ease-in-out infinite;
+        }
+
+            .blob:nth-child(1) {
+                left: -14vh;
+                top: -12vh;
+                background: rgba(124, 58, 237, 0.14);
+            }
+
+            .blob:nth-child(2) {
+                right: -18vh;
+                top: 18vh;
+                background: rgba(219, 39, 119, 0.12);
+                animation-name: clay-float-delayed;
+                animation-duration: 11s;
+            }
+
+            .blob:nth-child(3) {
+                left: 22vw;
+                bottom: -22vh;
+                background: rgba(14, 165, 233, 0.14);
+                animation-duration: 12s;
+            }
+
+            .blob:nth-child(4) {
+                right: 12vw;
+                bottom: -18vh;
+                background: rgba(16, 185, 129, 0.10);
+                animation-name: clay-float-delayed;
+                animation-duration: 10s;
+            }
+
+        .page {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 32px 0;
+        }
+
+        .shell {
+            display: grid;
+            grid-template-columns: minmax(320px, 0.92fr) minmax(360px, 1.08fr);
+            gap: 22px;
+            align-items: stretch;
+        }
+
+        .panel {
+            position: relative;
+            overflow: hidden;
+            border-radius: 48px;
+            background: var(--surface);
+            box-shadow: var(--deep-shadow);
+            backdrop-filter: blur(24px);
+        }
+
+        .planner {
+            padding: 32px;
+        }
+
+        .tracker {
+            display: flex;
+            min-height: 680px;
+            flex-direction: column;
+            padding: 32px;
+        }
+
+        .eyebrow {
+            margin: 0 0 14px;
+            color: var(--text);
+            font-family: "Nunito", sans-serif;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+        }
+
+        h1,
+        h2,
+        h3,
+        .number,
+        .metric-value {
+            font-family: "Nunito", sans-serif;
+        }
+
+        h1 {
+            max-width: 620px;
+            margin: 0;
+            font-size: clamp(34px, 4.4vw, 56px);
+            font-weight: 900;
+            line-height: 1.03;
+            letter-spacing: 0;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: clamp(24px, 3.2vw, 34px);
+            font-weight: 900;
+            line-height: 1.08;
+            letter-spacing: 0;
+        }
+
+        h3 {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 900;
+            line-height: 1.15;
+            letter-spacing: 0;
+        }
+
+        p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.62;
+        }
+
+        .intro {
+            margin-top: 14px;
+            max-width: 570px;
+        }
+
+        .panel-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+
+            .panel-top .eyebrow {
+                margin-bottom: 0;
+            }
+
+        .language-switch {
+            display: inline-grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            padding: 5px;
+            border-radius: 999px;
+            background: rgba(239, 235, 245, 0.88);
+            box-shadow: var(--pressed-shadow);
+        }
+
+        .language-button {
+            min-width: 48px;
+            min-height: 36px;
+            border-radius: 999px;
+            color: var(--muted);
+            background: transparent;
+            font-weight: 900;
+            transition: transform 180ms ease, box-shadow 180ms ease, color 180ms ease, background 180ms ease;
+        }
+
+            .language-button[aria-pressed="true"] {
+                color: #fff;
+                background: linear-gradient(135deg, var(--blue), var(--purple));
+                box-shadow: var(--button-shadow);
+            }
+
+            .language-button:hover {
+                transform: translateY(-2px);
+            }
+
+        .mode-switch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 22px;
+            padding: 6px;
+            border-radius: 24px;
+            background: rgba(239, 235, 245, 0.88);
+            box-shadow: var(--pressed-shadow);
+        }
+
+        .mode-button {
+            min-height: 48px;
+            border-radius: 19px;
+            color: var(--muted);
+            background: transparent;
+            font-weight: 800;
+            transition: transform 180ms ease, box-shadow 180ms ease, color 180ms ease, background 180ms ease;
+        }
+
+            .mode-button[aria-pressed="true"] {
+                color: #fff;
+                background: linear-gradient(135deg, var(--purple-soft), var(--purple));
+                box-shadow: var(--button-shadow);
+            }
+
+            .mode-button:hover {
+                transform: translateY(-3px);
+            }
+
+            .mode-button:active {
+                transform: scale(0.94);
+                box-shadow: var(--pressed-shadow);
+            }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .input-wrap,
+        .select-wrap {
+            position: relative;
+            min-width: 0;
+        }
+
+        input,
+        select {
+            width: 100%;
+            min-height: 52px;
+            border: 0;
+            border-radius: 18px;
+            outline: 0;
+            color: var(--text);
+            background: var(--pressed);
+            box-shadow: var(--pressed-shadow);
+            padding: 0 18px;
+            font-size: 15px;
+            font-weight: 700;
+            transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+        }
+
+        select {
+            appearance: none;
+            padding-right: 48px;
+        }
+
+            input:focus,
+            select:focus {
+                background: rgba(255, 255, 255, 0.9);
+                box-shadow: 0 0 0 5px rgba(124, 58, 237, 0.16), var(--card-shadow);
+            }
+
+        .select-wrap::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            width: 10px;
+            height: 10px;
+            border-right: 3px solid var(--muted);
+            border-bottom: 3px solid var(--muted);
+            transform: translateY(-66%) rotate(45deg);
+            pointer-events: none;
+        }
+
+        .clay-button {
+            display: inline-flex;
+            min-height: 50px;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border-radius: 18px;
+            padding: 0 18px;
+            color: #fff;
+            background: linear-gradient(135deg, var(--purple-soft), var(--purple));
+            box-shadow: var(--button-shadow);
+            font-weight: 900;
+            transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+            white-space: nowrap;
+        }
+
+            .clay-button:hover {
+                transform: translateY(-4px);
+                filter: saturate(1.08);
+            }
+
+            .clay-button:active {
+                transform: scale(0.92);
+                box-shadow: var(--pressed-shadow);
+            }
+
+            .clay-button.secondary {
+                color: var(--text);
+                background: var(--surface-strong);
+                box-shadow: var(--card-shadow);
+            }
+
+            .clay-button.warning {
+                background: linear-gradient(135deg, #fbbf24, var(--amber));
+            }
+
+            .clay-button.danger {
+                background: linear-gradient(135deg, #fb7185, var(--danger));
+            }
+
+            .clay-button.block {
+                width: 100%;
+            }
+
+        .icon {
+            display: inline-grid;
+            width: 30px;
+            height: 30px;
+            place-items: center;
+            flex: 0 0 auto;
+            border-radius: 14px;
+            color: #fff;
+            background: linear-gradient(135deg, var(--blue), var(--purple));
+            box-shadow: 7px 7px 14px rgba(14, 165, 233, 0.24), -5px -5px 12px rgba(255, 255, 255, 0.72), inset 3px 3px 7px rgba(255, 255, 255, 0.35), inset -3px -3px 7px rgba(0, 0, 0, 0.12);
+        }
+
+        .content-section {
+            margin-top: 22px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .count-pill {
+            display: inline-flex;
+            min-height: 36px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            padding: 0 14px;
+            color: var(--purple);
+            background: rgba(167, 139, 250, 0.15);
+            box-shadow: var(--pressed-shadow);
+            font-family: "Nunito", sans-serif;
+            font-weight: 900;
+        }
+
+        .tour-list,
+        .journey-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .tour-card,
+        .journey-item,
+        .metric,
+        .status-card {
+            border-radius: 32px;
+            background: var(--surface-strong);
+            box-shadow: var(--card-shadow);
+            backdrop-filter: blur(20px);
+        }
+
+        .tour-card {
+            display: grid;
+            gap: 12px;
+            padding: 18px;
+            transition: transform 260ms ease, box-shadow 260ms ease;
+        }
+
+            .tour-card:hover,
+            .journey-item:hover,
+            .metric:hover {
+                transform: translateY(-7px);
+            }
+
+        .tour-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            display: inline-flex;
+            min-height: 30px;
+            align-items: center;
+            border-radius: 999px;
+            padding: 0 11px;
+            color: var(--muted);
+            background: rgba(239, 235, 245, 0.75);
+            box-shadow: inset 4px 4px 8px rgba(217, 212, 227, 0.9), inset -4px -4px 8px rgba(255, 255, 255, 0.95);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .path-copy {
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.45;
+        }
+
+        .journey-item {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: center;
+            padding: 13px;
+            transition: transform 260ms ease;
+        }
+
+        .number {
+            display: inline-grid;
+            width: 36px;
+            height: 36px;
+            place-items: center;
+            border-radius: 999px;
+            color: #fff;
+            background: linear-gradient(135deg, #111827, var(--purple));
+            box-shadow: 8px 8px 15px rgba(51, 47, 58, 0.22), -6px -6px 13px rgba(255, 255, 255, 0.85), inset 3px 3px 7px rgba(255, 255, 255, 0.24), inset -3px -3px 7px rgba(0, 0, 0, 0.18);
+            font-size: 15px;
+            font-weight: 900;
+        }
+
+        .stop-name {
+            min-width: 0;
+            font-size: 16px;
+            font-weight: 900;
+            overflow-wrap: anywhere;
+        }
+
+        .remove {
+            min-height: 36px;
+            border-radius: 15px;
+            padding: 0 12px;
+            color: var(--pink);
+            background: rgba(219, 39, 119, 0.10);
+            font-weight: 900;
+            transition: transform 180ms ease, box-shadow 180ms ease;
+        }
+
+            .remove:hover {
+                transform: translateY(-3px);
+                box-shadow: var(--card-shadow);
+            }
+
+            .remove:active {
+                transform: scale(0.92);
+                box-shadow: var(--pressed-shadow);
+            }
+
+        .planner-actions,
+        .control-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .tracker-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            min-height: 38px;
+            align-items: center;
+            gap: 8px;
+            border-radius: 999px;
+            padding: 0 14px;
+            color: #fff;
+            background: linear-gradient(135deg, var(--green), #059669);
+            box-shadow: var(--button-shadow);
+            font-weight: 900;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            background: currentColor;
+            box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.25);
+        }
+
+        .status-pill.paused {
+            background: linear-gradient(135deg, #fbbf24, var(--amber));
+        }
+
+        .status-pill.stopped {
+            background: linear-gradient(135deg, #94a3b8, #64748b);
+        }
+
+        .status-card {
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(14, 165, 233, 0.12)), var(--surface-strong);
+            animation: clay-breathe 6s ease-in-out infinite;
+        }
+
+        .status-label {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .status-value {
+            margin-top: 4px;
+            font-family: "Nunito", sans-serif;
+            font-size: 27px;
+            font-weight: 900;
+            line-height: 1.1;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .metric {
+            min-width: 0;
+            padding: 16px;
+            transition: transform 260ms ease;
+        }
+
+        .metric-value {
+            margin-top: 6px;
+            font-size: 20px;
+            font-weight: 900;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+
+        .navigation-strip {
+            display: grid;
+            grid-template-columns: 0.85fr 0.85fr 1.3fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .nav-tile {
+            min-width: 0;
+            border-radius: 22px;
+            padding: 14px;
+            background: rgba(239, 235, 245, 0.68);
+            box-shadow: var(--pressed-shadow);
+        }
+
+        .nav-value {
+            margin-top: 4px;
+            font-family: "Nunito", sans-serif;
+            font-size: 17px;
+            font-weight: 900;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+
+        .guide-card {
+            display: grid;
+            grid-template-columns: 92px minmax(0, 1fr);
+            gap: 14px;
+            align-items: stretch;
+            margin-top: 18px;
+            border-radius: 28px;
+            padding: 14px;
+            background: var(--surface-strong);
+            box-shadow: var(--card-shadow);
+        }
+
+        .guide-art {
+            display: grid;
+            min-height: 92px;
+            place-items: center;
+            border-radius: 22px;
+            color: #fff;
+            background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.55), transparent 34%), linear-gradient(135deg, var(--blue), var(--purple));
+            box-shadow: var(--button-shadow);
+            font-family: "Nunito", sans-serif;
+            font-size: 34px;
+            font-weight: 900;
+        }
+
+        .guide-content {
+            min-width: 0;
+        }
+
+        .guide-title {
+            margin-top: 4px;
+            font-family: "Nunito", sans-serif;
+            font-size: 21px;
+            font-weight: 900;
+            line-height: 1.1;
+        }
+
+        .guide-copy {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.48;
+        }
+
+        .voice-actions {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .voice-button {
+            min-height: 42px;
+            border-radius: 16px;
+            color: var(--text);
+            background: rgba(239, 235, 245, 0.72);
+            box-shadow: var(--pressed-shadow);
+            font-weight: 900;
+            transition: transform 180ms ease, box-shadow 180ms ease, color 180ms ease, background 180ms ease;
+        }
+
+            .voice-button[aria-pressed="true"],
+            .voice-button.primary {
+                color: #fff;
+                background: linear-gradient(135deg, var(--blue), var(--purple));
+                box-shadow: var(--button-shadow);
+            }
+
+            .voice-button:hover {
+                transform: translateY(-2px);
+            }
+
+        .progress-wrap {
+            margin-top: 20px;
+        }
+
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 9px;
+            font-weight: 900;
+        }
+
+        .progress {
+            height: 14px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: var(--track);
+            box-shadow: var(--pressed-shadow);
+        }
+
+        .progress-bar {
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--purple-soft), var(--pink), var(--blue));
+            box-shadow: inset 4px 4px 8px rgba(255, 255, 255, 0.32), inset -4px -4px 8px rgba(0, 0, 0, 0.12);
+            transition: width 500ms ease;
+        }
+
+        .route-map {
+            position: relative;
+            min-height: 250px;
+            margin-top: 20px;
+            border-radius: 30px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.46)), radial-gradient(circle at 18% 22%, rgba(16, 185, 129, 0.14), transparent 10rem), radial-gradient(circle at 76% 70%, rgba(219, 39, 119, 0.12), transparent 10rem);
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+        }
+
+        .map-svg {
+            width: 100%;
+            height: 100%;
+            min-height: 250px;
+            display: block;
+        }
+
+        .map-line {
+            fill: none;
+            stroke: rgba(124, 58, 237, 0.26);
+            stroke-width: 14;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .map-line-active {
+            fill: none;
+            stroke: url(#routeGradient);
+            stroke-width: 14;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 670;
+            stroke-dashoffset: 670;
+            transition: stroke-dashoffset 500ms ease;
+        }
+
+        .map-node {
+            filter: drop-shadow(8px 9px 12px rgba(99, 95, 105, 0.24));
+        }
+
+        .map-label {
+            fill: var(--text);
+            font: 800 11px "DM Sans", sans-serif;
+        }
+
+        .route-section {
+            margin-top: 22px;
+        }
+
+        .route-list {
+            display: grid;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .route-stop {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: center;
+            border-radius: 22px;
+            padding: 10px 12px;
+            background: rgba(239, 235, 245, 0.62);
+            box-shadow: inset 5px 5px 11px rgba(217, 212, 227, 0.72), inset -5px -5px 11px rgba(255, 255, 255, 0.92);
+        }
+
+            .route-stop.current {
+                background: rgba(167, 139, 250, 0.18);
+                box-shadow: var(--card-shadow);
+            }
+
+            .route-stop.done .number {
+                background: linear-gradient(135deg, #34d399, var(--green));
+            }
+
+        .mini-status {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .empty {
+            padding: 16px;
+            border-radius: 24px;
+            color: var(--muted);
+            background: rgba(239, 235, 245, 0.64);
+            box-shadow: var(--pressed-shadow);
+            font-weight: 700;
+            line-height: 1.55;
+        }
+
+        .view {
+            display: none;
+        }
+
+            .view.active {
+                display: grid;
+                gap: 18px;
+            }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes clay-float {
+            0%, 100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(2deg);
+            }
+        }
+
+        @keyframes clay-float-delayed {
+            0%, 100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-15px) rotate(-2deg);
+            }
+        }
+
+        @keyframes clay-breathe {
+            0%, 100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.012);
+            }
+        }
+
+        @media (max-width: 980px) {
+            .page {
+                width: min(760px, calc(100% - 24px));
+                padding: 20px 0;
+            }
+
+            .shell {
+                grid-template-columns: 1fr;
+            }
+
+            .tracker {
+                min-height: auto;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .page {
+                width: min(100% - 18px, 560px);
+                padding: 10px 0 18px;
+            }
+
+            .panel {
+                border-radius: 28px;
+            }
+
+            .planner,
+            .tracker {
+                padding: 18px 12px;
+            }
+
+            h1 {
+                font-size: 30px;
+            }
+
+            h2 {
+                font-size: 25px;
+            }
+
+            p {
+                font-size: 14px;
+            }
+
+            .form-row,
+            .planner-actions,
+            .control-actions,
+            .metrics,
+            .navigation-strip,
+            .guide-card,
+            .voice-actions,
+            .tracker-head {
+                grid-template-columns: 1fr;
+            }
+
+            .tracker-head {
+                display: grid;
+            }
+
+            .mode-switch {
+                grid-template-columns: 1fr;
+            }
+
+            .journey-item {
+                grid-template-columns: auto minmax(0, 1fr);
+            }
+
+            .remove {
+                grid-column: 1 / -1;
+            }
+
+            .section-head {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .route-map,
+            .map-svg {
+                min-height: 190px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="blobs" aria-hidden="true">
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+    </div>
+
+    <main class="page">
+        <div class="shell">
+            <section class="panel planner" aria-labelledby="plannerTitle">
+                <div class="panel-top">
+                    <p class="eyebrow" data-i18n="brand">Smart Campus</p>
+                    <div class="language-switch" role="group" aria-label="Language">
+                        <button class="language-button" type="button" data-lang="zh" aria-pressed="true">中文</button>
+                        <button class="language-button" type="button" data-lang="en" aria-pressed="false">EN</button>
+                    </div>
+                </div>
+                <h1 id="plannerTitle" data-i18n="plannerTitle">规划你的校园行程</h1>
+                <p class="intro" data-i18n="plannerIntro">选择目的地创建自定义路线，或直接套用校园导览。页面会同步展示车辆状态、下一站与路线进度。</p>
+
+                <div class="mode-switch" role="group" aria-label="行程模式" data-i18n-aria="journeyMode">
+                    <button class="mode-button" type="button" id="customMode" aria-pressed="true" data-i18n="customJourney">自定义行程</button>
+                    <button class="mode-button" type="button" id="tourMode" aria-pressed="false" data-i18n="campusTours">校园导览</button>
+                </div>
+
+                <div id="customView" class="view active">
+                    <div class="form-row">
+                        <div class="select-wrap">
+                            <label class="hidden" for="destinationSelect" data-i18n="selectDestination">选择目的地</label>
+                            <select id="destinationSelect">
+                                <option value="">选择目的地</option>
+                            </select>
+                        </div>
+                        <button class="clay-button secondary" type="button" id="calculateRoute">
+                            <span class="icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                                </svg>
+                            </span>
+                            <span data-i18n="calculateRoute">计算路径</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="tourView" class="view" aria-live="polite">
+                </div>
+
+                <div class="content-section">
+                    <div class="section-head">
+                        <h2 data-i18n="bestPath">最佳路径</h2>
+                        <span class="count-pill" id="journeyCount">0 站</span>
+                    </div>
+                    <div class="journey-list" id="journeyList" aria-live="polite"></div>
+                </div>
+
+                <div class="planner-actions">
+                    <button class="clay-button block" type="button" id="startJourney" data-i18n="startJourney">开始行程</button>
+                    <button class="clay-button secondary block" type="button" id="clearJourney" data-i18n="clear">清空</button>
+                </div>
+            </section>
+
+            <section class="panel tracker" aria-labelledby="trackerTitle">
+                <div class="tracker-head">
+                    <div>
+                        <p class="eyebrow">Journey Console</p>
+                        <h2 id="trackerTitle" data-i18n="trackerTitle">行程进行中</h2>
+                    </div>
+                    <div class="status-pill" id="statusPill">
+                        <span class="status-dot"></span>
+                        <span id="statusPillText">待出发</span>
+                    </div>
+                </div>
+
+                <div class="status-card">
+                    <div class="status-label" data-i18n="vehicleStatus">车辆状态</div>
+                    <div class="status-value" id="vehicleStatus">等待路线</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric">
+                        <div class="status-label" data-i18n="travelingTo">正在前往</div>
+                        <div class="metric-value" id="travelingTo">未选择</div>
+                    </div>
+                    <div class="metric">
+                        <div class="status-label" data-i18n="nextStop">下一站</div>
+                        <div class="metric-value" id="nextStop">未选择</div>
+                    </div>
+                    <div class="metric">
+                        <div class="status-label" data-i18n="nextArrival">到下一站</div>
+                        <div class="metric-value" id="nextEta">--</div>
+                    </div>
+                    <div class="metric">
+                        <div class="status-label" data-i18n="finalArrival">到终点</div>
+                        <div class="metric-value" id="finalEta">--</div>
+                    </div>
+                </div>
+
+                <div class="navigation-strip">
+                    <div class="nav-tile">
+                        <div class="status-label" data-i18n="arrivalClock">预计到达</div>
+                        <div class="nav-value" id="arrivalClock">--</div>
+                    </div>
+                    <div class="nav-tile">
+                        <div class="status-label" data-i18n="remainingDistance">剩余路程</div>
+                        <div class="nav-value" id="remainingDistance">--</div>
+                    </div>
+                    <div class="nav-tile">
+                        <div class="status-label" data-i18n="currentLeg">当前路段</div>
+                        <div class="nav-value" id="currentLeg">--</div>
+                    </div>
+                </div>
+
+                <div class="guide-card" aria-live="polite">
+                    <div class="guide-art" id="guideArt">景</div>
+                    <div class="guide-content">
+                        <div class="status-label" data-i18n="currentLocation">当前位置</div>
+                        <div class="guide-title" id="currentLocationName">--</div>
+                        <div class="guide-copy" id="guideText">--</div>
+                        <div class="voice-actions">
+                            <button class="voice-button primary" type="button" id="speakGuide" data-i18n="speakGuide">语音讲解</button>
+                            <button class="voice-button" type="button" id="stopGuide" data-i18n="stopGuide">停止语音</button>
+                            <button class="voice-button" type="button" id="autoGuide" aria-pressed="false" data-i18n="autoGuide">自动讲解</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="progress-wrap">
+                    <div class="progress-top">
+                        <span data-i18n="routeProgress">路线进度</span>
+                        <span id="progressValue">0%</span>
+                    </div>
+                    <div class="progress" role="progressbar" aria-label="路线进度" data-i18n-aria="routeProgress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div class="progress-bar" id="progressBar"></div>
+                    </div>
+                </div>
+
+                <div class="route-map" aria-label="校园路线示意图" data-i18n-aria="campusRouteMap">
+                    <svg class="map-svg" viewBox="0 0 620 360" role="img" aria-labelledby="mapTitle mapDesc">
+                        <title id="mapTitle">校园路线地图</title>
+                        <desc id="mapDesc">按导入地图坐标绘制的校园道路网络。</desc>
+                        <defs>
+                            <linearGradient id="routeGradient" x1="54" y1="180" x2="562" y2="307" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#A78BFA" />
+                                <stop offset="0.52" stop-color="#DB2777" />
+                                <stop offset="1" stop-color="#0EA5E9" />
+                            </linearGradient>
+                        </defs>
+                        <g id="mapRoadLayer"></g>
+                        <g id="mapActiveLayer"></g>
+                        <g id="mapStopLayer"></g>
+                    </svg>
+                </div>
+
+                <div class="route-section">
+                    <div class="section-head">
+                        <h2 data-i18n="journeyRoute">行程路线</h2>
+                        <span class="count-pill" id="etaValue">-- 分钟</span>
+                    </div>
+                    <div class="route-list" id="routeList" aria-live="polite"></div>
+                </div>
+
+                <div class="control-actions">
+                    <button class="clay-button warning block" type="button" id="pauseJourney" data-i18n="pause">暂停</button>
+                    <button class="clay-button danger block" type="button" id="stopJourney" data-i18n="stop">停止</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>const mapStops = [
+      { id: "zijing", node: 1, x: 225, y: 130, zh: "紫荆操场", en: "Zijing Field", shortEn: "Zijing", color: "#F59E0B", art: "紫", introZh: "紫荆操场是校园北侧的重要运动空间，适合介绍校园体育活动、集体赛事和开放式活动场景。", introEn: "Zijing Field is a major northern sports space for campus athletics, team events and open activities." },
+      { id: "science", node: 2, x: 65, y: 65, zh: "理科楼", en: "Science Building", shortEn: "Science", color: "#7C3AED", art: "理", introZh: "理科楼连接基础学科教学与实验空间，是讲解校园学术氛围和科研训练的好位置。", introEn: "The Science Building links classrooms and labs, making it a good stop for introducing academic life and research training." },
+      { id: "library", node: 3, x: 140, y: 65, zh: "图书馆", en: "Library", shortEn: "Library", color: "#0EA5E9", art: "书", introZh: "图书馆是校园学习中枢，提供阅读、自习、资料检索和学术交流空间。", introEn: "The Library is the learning hub, supporting reading, study, research access and academic exchange." },
+      { id: "schwarzman", node: 4, x: 225, y: 65, zh: "苏世民书院", en: "Schwarzman College", shortEn: "Schwarzman", color: "#DB2777", art: "院", introZh: "苏世民书院体现国际化书院生活，可讲解跨文化学习、住宿社区和校园交流。", introEn: "Schwarzman College represents an international residential college community for cross-cultural learning and exchange." },
+      { id: "dongda", node: 5, x: 310, y: 65, zh: "东大操场", en: "East Field", shortEn: "East Field", color: "#8B5CF6", art: "东", introZh: "东大操场服务东区运动与集会，是连接东门、操场和书院区域的重要节点。", introEn: "East Field supports sports and gatherings in the eastern campus and connects the gate, field and college areas." },
+      { id: "clinic", node: 6, x: 0, y: 0, zh: "校医院", en: "Campus Clinic", shortEn: "Clinic", color: "#10B981", art: "医", introZh: "校医院是当前模拟定位起点，承担校园日常医疗、健康咨询和应急保障功能。", introEn: "The Campus Clinic is the simulated positioning start point and provides health consultation, daily care and emergency support." },
+      { id: "student_dorm", node: 7, x: 225, y: 0, zh: "学生宿舍", en: "Student Dorms", shortEn: "Dorms", color: "#7C3AED", art: "宿", introZh: "学生宿舍是校园生活的核心区域，适合介绍住宿、社区活动与生活服务。", introEn: "Student Dorms are a core residential area for campus life, community activities and daily services." },
+      { id: "east_gate", node: 8, x: 385, y: 0, zh: "东门", en: "East Gate", shortEn: "East Gate", color: "#10B981", art: "门", introZh: "东门是校园对外连接点，可介绍出入交通、访客动线和校园边界。", introEn: "East Gate is an external access point for traffic, visitors and campus boundary orientation." },
+      { id: "grand_hall", node: 9, x: 140, y: -65, zh: "大礼堂", en: "Grand Auditorium", shortEn: "Grand Hall", color: "#F59E0B", art: "礼", introZh: "大礼堂是校园标志性公共建筑，常用于典礼、讲座和大型文化活动。", introEn: "The Grand Auditorium is a landmark public building for ceremonies, lectures and major cultural events." },
+      { id: "xinqinghua", node: 10, x: 225, y: -65, zh: "新清华学堂", en: "New Tsinghua Xuetang", shortEn: "Xuetang", color: "#8B5CF6", art: "新", introZh: "新清华学堂连接教学、演出与公共活动，是南侧线路上的关键路口。", introEn: "New Tsinghua Xuetang connects teaching, performance and public activity spaces along the southern route." },
+      { id: "central", node: 11, x: 310, y: -65, zh: "中央主楼", en: "Main Building", shortEn: "Main", color: "#DB2777", art: "主", introZh: "中央主楼是校园中轴的重要建筑，可讲解学校历史、行政空间与建筑格局。", introEn: "The Main Building is a key axis landmark for school history, administration and architectural structure." },
+      { id: "gate_a", node: 12, x: 385, y: -65, zh: "A点", en: "Gate A", shortEn: "Gate A", color: "#0EA5E9", art: "A", introZh: "A点是东南侧路网的重要转向点，适合演示小车路口识别和转向策略。", introEn: "Gate A is an important southeast turning node, useful for demonstrating intersection detection and turn strategy." },
+      { id: "zhaolan", node: 13, x: 225, y: -130, zh: "照澜院", en: "Zhaolan Court", shortEn: "Zhaolan", color: "#10B981", art: "澜", introZh: "照澜院位于南侧生活服务区域，可讲解校园日常、餐饮和公共服务设施。", introEn: "Zhaolan Court sits in the southern service area and is suitable for introducing daily life and campus services." },
+      { id: "tech", node: 14, x: 310, y: -130, zh: "科技大楼", en: "Technology Building", shortEn: "Tech", color: "#0EA5E9", art: "科", introZh: "科技大楼代表工程技术与创新实践空间，可讲解实验、项目和创新活动。", introEn: "The Technology Building represents engineering, technology and innovation practice spaces." }
+    ];
+
+    const roadEdges = [
+      ["zijing", "library", 150],
+      ["zijing", "dongda", 150],
+      ["science", "library", 75],
+      ["science", "clinic", 130],
+      ["library", "schwarzman", 85],
+      ["schwarzman", "dongda", 85],
+      ["schwarzman", "student_dorm", 65],
+      ["dongda", "east_gate", 140],
+      ["clinic", "grand_hall", 205],
+      ["student_dorm", "xinqinghua", 65],
+      ["east_gate", "gate_a", 65],
+      ["grand_hall", "xinqinghua", 85],
+      ["grand_hall", "zhaolan", 150],
+      ["xinqinghua", "central", 85],
+      ["central", "gate_a", 75],
+      ["gate_a", "tech", 140],
+      ["zhaolan", "tech", 85]
+    ];
+
+    const intersectionIds = new Set(["library", "schwarzman", "dongda", "grand_hall", "xinqinghua", "gate_a"]);
+    const tours = {
+      highlights: { target: "zijing", key: "tourHighlights" },
+      eastLoop: { target: "east_gate", key: "tourEastLoop" },
+      southLoop: { target: "tech", key: "tourSouthLoop" }
+    };
+
+    const i18n = {
+      zh: {
+        brand: "Smart Campus",
+        plannerTitle: "智能小车导航",
+        plannerIntro: "这是离线演示。选择目的地或推荐讲解线，再启动小车，观察路线和站点变化。",
+        journeyMode: "导航模式",
+        customJourney: "目的地规划",
+        campusTours: "推荐讲解线",
+        selectDestination: "输入目的地",
+        calculateRoute: "计算路径",
+        bestPath: "系统最佳路径",
+        startJourney: "启动小车",
+        clear: "重置",
+        trackerTitle: "实时导航",
+        vehicleStatus: "车辆状态",
+        travelingTo: "正在前往",
+        nextStop: "下一站",
+        nextArrival: "到下一站",
+        finalArrival: "到目的地",
+        arrivalClock: "预计到达",
+        remainingDistance: "剩余路程",
+        currentLeg: "当前路段",
+        currentLocation: "当前位置",
+        routeProgress: "路线进度",
+        campusRouteMap: "校园路线示意图",
+        mapTitle: "校园路线地图",
+        mapDesc: "按 dijkstra.cpp 的 THU 节点、边权和坐标绘制的校园道路网络。",
+        journeyRoute: "导航决策",
+        pause: "暂停",
+        resume: "继续",
+        stop: "停止",
+        speakGuide: "语音讲解",
+        stopGuide: "停止语音",
+        autoGuide: "自动讲解",
+        chooseTour: "载入线路",
+        waitingRoute: "等待路径",
+        ready: "路径已就绪",
+        moving: "移动中",
+        paused: "已暂停",
+        arrived: "已到达",
+        enRoute: "前往中",
+        pending: "待抵达",
+        notSelected: "未选择",
+        noNextStop: "目的地",
+        emptyRoute: "请选择一个目的地，系统会基于当前位置自动计算最短路径。",
+        station: "站",
+        stations: "站",
+        aboutMinutes: (value) => `约 ${value} 分钟`,
+        minuteText: (value) => `${value} 分钟`,
+        kmText: (value) => `${value.toFixed(1)} 公里`,
+        legText: (from, to) => `${from} → ${to}`,
+        locatedAt: (name) => `定位于 ${name}`,
+        betweenText: (from, to) => `${from} 至 ${to}`,
+        voiceUnsupported: "当前浏览器不支持语音合成，可阅读下方讲解文字。",
+        left: "左转",
+        right: "右转",
+        straight: "直行",
+        uturn: "掉头",
+        follow: "循迹",
+        currentNode: "当前点",
+        targetNode: "目标点",
+        tourHighlights: { title: "北区亮点线", desc: "前往紫荆操场，途中经过图书馆与书院区域。" },
+        tourEastLoop: { title: "东区到达线", desc: "前往东门，展示东区操场与外部入口动线。" },
+        tourSouthLoop: { title: "南区科技线", desc: "前往科技大楼，经过大礼堂、新清华学堂与照澜院。" },
+        stops: {}
+      },
+      en: {
+        brand: "Smart Campus",
+        plannerTitle: "Smart Cart Navigation",
+        plannerIntro: "The cart auto-locates itself. Enter one destination and the system computes the best path while showing place content and voice narration.",
+        journeyMode: "Navigation mode",
+        customJourney: "Destination",
+        campusTours: "Guide Lines",
+        selectDestination: "Enter destination",
+        calculateRoute: "Calculate",
+        bestPath: "Best Path",
+        startJourney: "Start Cart",
+        clear: "Reset",
+        trackerTitle: "Live Navigation",
+        vehicleStatus: "Vehicle Status",
+        travelingTo: "Travelling To",
+        nextStop: "Next Stop",
+        nextArrival: "To Next Stop",
+        finalArrival: "To Destination",
+        arrivalClock: "Arrival Time",
+        remainingDistance: "Distance Left",
+        currentLeg: "Current Leg",
+        currentLocation: "Current Location",
+        routeProgress: "Route Progress",
+        campusRouteMap: "Campus route map",
+        mapTitle: "Campus route map",
+        mapDesc: "A campus road network drawn from the THU nodes, edge weights and coordinates in dijkstra.cpp.",
+        journeyRoute: "Navigation Decisions",
+        pause: "Pause",
+        resume: "Resume",
+        stop: "Stop",
+        speakGuide: "Speak",
+        stopGuide: "Stop Voice",
+        autoGuide: "Auto Guide",
+        chooseTour: "Load Line",
+        waitingRoute: "Waiting for path",
+        ready: "Path ready",
+        moving: "Moving",
+        paused: "Paused",
+        arrived: "Arrived",
+        enRoute: "En route",
+        pending: "Pending",
+        notSelected: "Not selected",
+        noNextStop: "Destination",
+        emptyRoute: "Select a destination and the system will calculate the shortest path from the current location.",
+        station: "stop",
+        stations: "stops",
+        aboutMinutes: (value) => `About ${value} min`,
+        minuteText: (value) => `${value} min`,
+        kmText: (value) => `${value.toFixed(1)} km`,
+        legText: (from, to) => `${from} to ${to}`,
+        locatedAt: (name) => `Located at ${name}`,
+        betweenText: (from, to) => `${from} to ${to}`,
+        voiceUnsupported: "Speech synthesis is not supported in this browser. Please read the guide text below.",
+        left: "Turn left",
+        right: "Turn right",
+        straight: "Go straight",
+        uturn: "U-turn",
+        follow: "Follow line",
+        currentNode: "Current",
+        targetNode: "Target",
+        tourHighlights: { title: "North Highlights", desc: "Navigate to Zijing Field through the Library and college area." },
+        tourEastLoop: { title: "East Access Line", desc: "Navigate to East Gate through East Field and the external access corridor." },
+        tourSouthLoop: { title: "South Tech Line", desc: "Navigate to the Technology Building through the Grand Auditorium, Xuetang and Zhaolan Court." },
+        stops: {}
+      }
+    };
+
+    mapStops.forEach((stop) => {
+      i18n.zh.stops[stop.id] = stop.zh;
+      i18n.en.stops[stop.id] = stop.en;
+    });
+
+    const state = {
+      activeMode: "custom",
+      language: "zh",
+      currentNode: "clinic",
+      targetNode: "student_dorm",
+      route: [],
+      started: false,
+      paused: false,
+      elapsedSeconds: 0,
+      autoGuide: false,
+      lastGuideStop: null
+    };
+
+    const destinationSelect = document.getElementById("destinationSelect");
+    const journeyList = document.getElementById("journeyList");
+    const routeList = document.getElementById("routeList");
+    const tourView = document.getElementById("tourView");
+    const journeyCount = document.getElementById("journeyCount");
+    const vehicleStatus = document.getElementById("vehicleStatus");
+    const travelingTo = document.getElementById("travelingTo");
+    const nextStop = document.getElementById("nextStop");
+    const nextEta = document.getElementById("nextEta");
+    const finalEta = document.getElementById("finalEta");
+    const arrivalClock = document.getElementById("arrivalClock");
+    const remainingDistance = document.getElementById("remainingDistance");
+    const currentLeg = document.getElementById("currentLeg");
+    const currentLocationName = document.getElementById("currentLocationName");
+    const guideText = document.getElementById("guideText");
+    const guideArt = document.getElementById("guideArt");
+    const progressValue = document.getElementById("progressValue");
+    const progressBar = document.getElementById("progressBar");
+    const progressEl = document.querySelector(".progress");
+    const etaValue = document.getElementById("etaValue");
+    const statusPill = document.getElementById("statusPill");
+    const statusPillText = document.getElementById("statusPillText");
+    const mapRoadLayer = document.getElementById("mapRoadLayer");
+    const mapActiveLayer = document.getElementById("mapActiveLayer");
+    const mapStopLayer = document.getElementById("mapStopLayer");
+    const pauseButton = document.getElementById("pauseJourney");
+    const speakButton = document.getElementById("speakGuide");
+    const stopVoiceButton = document.getElementById("stopGuide");
+    const autoGuideButton = document.getElementById("autoGuide");
+    const secondsPerWeight = 1.9;
+    const kilometersPerWeight = 0.009;
+
+    function t(key) { return i18n[state.language][key]; }
+    function stopData(id) { return mapStops.find((stop) => stop.id === id); }
+    function stopName(id) { return t("stops")[id] || id; }
+    function mapStopName(id) { return state.language === "en" ? stopData(id).shortEn : stopName(id); }
+    function edgeKey(from, to) { return `${from}:${to}`; }
+    function routeEdges(route = state.route) { return route.slice(0, -1).map((from, index) => [from, route[index + 1]]); }
+
+    function graph() {
+      const next = Object.fromEntries(mapStops.map((stop) => [stop.id, []]));
+      roadEdges.forEach(([from, to, weight]) => {
+        next[from].push({ id: to, weight });
+        next[to].push({ id: from, weight });
+      });
+      return next;
+    }
+
+    function edgeWeight(from, to) {
+      const found = roadEdges.find(([a, b]) => (a === from && b === to) || (a === to && b === from));
+      return found ? found[2] : Infinity;
+    }
+
+    function edgeSeconds(from, to) { return edgeWeight(from, to) * secondsPerWeight; }
+    function edgeKilometers(from, to) { return edgeWeight(from, to) * kilometersPerWeight; }
+
+    function shortestPath(startId, endId) {
+      if (startId === endId) return [startId];
+      const next = graph();
+      const distances = Object.fromEntries(mapStops.map((stop) => [stop.id, Infinity]));
+      const previous = {};
+      const unvisited = new Set(mapStops.map((stop) => stop.id));
+      distances[startId] = 0;
+
+      while (unvisited.size) {
+        const current = [...unvisited].sort((a, b) => distances[a] - distances[b])[0];
+        if (!current || distances[current] === Infinity) break;
+        unvisited.delete(current);
+        if (current === endId) break;
+        next[current].forEach((neighbor) => {
+          if (!unvisited.has(neighbor.id)) return;
+          const score = distances[current] + neighbor.weight;
+          if (score < distances[neighbor.id]) {
+            distances[neighbor.id] = score;
+            previous[neighbor.id] = current;
+          }
+        });
+      }
+
+      const path = [];
+      let cursor = endId;
+      while (cursor) {
+        path.unshift(cursor);
+        cursor = previous[cursor];
+      }
+      return path[0] === startId ? path : [];
+    }
+
+    function calculateBestPath() {
+      if (!state.targetNode) return;
+      state.route = shortestPath(state.currentNode, state.targetNode);
+      state.elapsedSeconds = 0;
+      state.started = false;
+      state.paused = false;
+      state.lastGuideStop = null;
+      pauseButton.textContent = t("pause");
+      render();
+    }
+
+    function totalSeconds() { return routeEdges().reduce((sum, [from, to]) => sum + edgeSeconds(from, to), 0); }
+    function totalDistance() { return routeEdges().reduce((sum, [from, to]) => sum + edgeKilometers(from, to), 0); }
+
+    function routeMetrics() {
+      const total = totalSeconds();
+      const edges = routeEdges();
+      let cursor = 0;
+      let segmentIndex = 0;
+      for (let index = 0; index < edges.length; index += 1) {
+        const segment = edgeSeconds(edges[index][0], edges[index][1]);
+        if (state.elapsedSeconds < cursor + segment || index === edges.length - 1) {
+          segmentIndex = index;
+          break;
+        }
+        cursor += segment;
+      }
+      const currentEdge = edges[segmentIndex];
+      const currentSegment = currentEdge ? edgeSeconds(currentEdge[0], currentEdge[1]) : 0;
+      const intoSegment = Math.max(0, state.elapsedSeconds - cursor);
+      const segmentRatio = currentSegment ? Math.min(1, intoSegment / currentSegment) : 0;
+      const remaining = Math.max(0, total - state.elapsedSeconds);
+      const progress = total ? Math.min(100, Math.round((state.elapsedSeconds / total) * 100)) : 0;
+      const distanceLeft = totalDistance() * (1 - progress / 100);
+      return { segmentIndex, currentEdge, segmentRatio, toNext: Math.max(0, currentSegment - intoSegment), remaining, progress, distanceLeft };
+    }
+
+    function formatDuration(seconds) {
+      if (!state.route.length) return "--";
+      return t("minuteText")(Math.max(1, Math.ceil(seconds / 60)));
+    }
+
+    function formatArrival(seconds) {
+      if (!state.route.length) return "--";
+      const date = new Date(Date.now() + seconds * 1000);
+      return date.toLocaleTimeString(state.language === "zh" ? "zh-CN" : "en-US", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function getVehiclePosition(metrics = routeMetrics()) {
+      if (!metrics.currentEdge) return mapPoint(state.currentNode);
+      const from = mapPoint(metrics.currentEdge[0]);
+      const to = mapPoint(metrics.currentEdge[1]);
+      return {
+        x: from.x + (to.x - from.x) * metrics.segmentRatio,
+        y: from.y + (to.y - from.y) * metrics.segmentRatio
+      };
+    }
+
+    function locatedStop(metrics = routeMetrics()) {
+      if (!metrics.currentEdge) return state.currentNode;
+      return metrics.segmentRatio > 0.62 ? metrics.currentEdge[1] : metrics.currentEdge[0];
+    }
+
+    function turnDirection(prevId, currentId, nextId) {
+      if (!prevId || !currentId || !nextId || !intersectionIds.has(currentId)) return t("follow");
+      const prev = stopData(prevId), current = stopData(currentId), next = stopData(nextId);
+      const ax = current.x - prev.x;
+      const ay = current.y - prev.y;
+      const bx = next.x - current.x;
+      const by = next.y - current.y;
+      const cross = ax * by - ay * bx;
+      if (cross > 0) return t("left");
+      if (cross < 0) return t("right");
+      return ax * bx + ay * by > 0 ? t("straight") : t("uturn");
+    }
+
+    function speakCurrentGuide() {
+      const support = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+      if (!support) {
+        guideText.textContent = t("voiceUnsupported");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(`${currentLocationName.textContent}。${guideText.textContent}`);
+      utterance.lang = state.language === "zh" ? "zh-CN" : "en-US";
+      utterance.rate = 0.92;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function stopVoice() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function resetTrip() {
+      state.started = false;
+      state.paused = false;
+      state.elapsedSeconds = 0;
+      pauseButton.textContent = t("pause");
+      stopVoice();
+    }
+
+    function applyLanguage() {
+      const dict = i18n[state.language];
+      document.documentElement.lang = state.language === "zh" ? "zh-CN" : "en";
+      document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = dict[node.dataset.i18n]; });
+      document.querySelectorAll("[data-i18n-aria]").forEach((node) => { node.setAttribute("aria-label", dict[node.dataset.i18nAria]); });
+      document.querySelectorAll("[data-lang]").forEach((button) => { button.setAttribute("aria-pressed", String(button.dataset.lang === state.language)); });
+      document.getElementById("mapTitle").textContent = t("mapTitle");
+      document.getElementById("mapDesc").textContent = t("mapDesc");
+      seedDestinationOptions();
+      renderTours();
+      render();
+    }
+
+    function seedDestinationOptions() {
+      const currentValue = destinationSelect.value || state.targetNode;
+      destinationSelect.innerHTML = `<option value="">${t("selectDestination")}</option>` + mapStops
+        .map((stop) => `<option value="${stop.id}">${stop.node}. ${stopName(stop.id)}</option>`)
+        .join("");
+      destinationSelect.value = currentValue;
+    }
+
+    function renderTours() {
+      tourView.innerHTML = Object.entries(tours).map(([id, tour]) => {
+        const copy = t(tour.key);
+        const route = shortestPath(state.currentNode, tour.target);
+        const minutes = Math.ceil(routeEdges(route).reduce((sum, [from, to]) => sum + edgeSeconds(from, to), 0) / 60);
+        return `
+          <article class="tour-card">
+            <div class="tour-meta">
+              <span class="chip">${t("aboutMinutes")(minutes)}</span>
+              <span class="chip">${stopName(tour.target)}</span>
+            </div>
+            <h3>${copy.title}</h3>
+            <p>${copy.desc}</p>
+            <div class="path-copy">${route.map(stopName).join(" → ")}</div>
+            <button class="clay-button block" type="button" data-tour="${id}">${t("chooseTour")}</button>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function setMode(mode) {
+      state.activeMode = mode;
+      document.getElementById("customMode").setAttribute("aria-pressed", String(mode === "custom"));
+      document.getElementById("tourMode").setAttribute("aria-pressed", String(mode === "tour"));
+      document.getElementById("customView").classList.toggle("active", mode === "custom");
+      document.getElementById("tourView").classList.toggle("active", mode === "tour");
+    }
+
+    function renderPathSummary() {
+      const stationWord = state.route.length === 1 ? t("station") : t("stations");
+      journeyCount.textContent = `${state.route.length} ${stationWord}`;
+      if (!state.route.length) {
+        journeyList.innerHTML = `<div class="empty">${t("emptyRoute")}</div>`;
+        return;
+      }
+      journeyList.innerHTML = state.route.map((stopId, index) => `
+        <div class="journey-item">
+          <span class="number">${index + 1}</span>
+          <span class="stop-name">${stopName(stopId)}</span>
+          <span class="mini-status">${index === 0 ? t("currentNode") : stopId === state.targetNode ? t("targetNode") : turnDirection(state.route[index - 1], stopId, state.route[index + 1])}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderTracker() {
+      const metrics = routeMetrics();
+      const hasRoute = state.route.length > 1;
+      const nextNodeId = hasRoute && metrics.currentEdge ? metrics.currentEdge[1] : null;
+      const followingNodeId = hasRoute ? state.route[metrics.segmentIndex + 2] : null;
+      const locatedId = locatedStop(metrics);
+      const located = stopData(locatedId);
+      const status = !hasRoute ? t("waitingRoute") : state.paused ? t("paused") : state.started ? t("moving") : t("ready");
+
+      vehicleStatus.textContent = status;
+      statusPillText.textContent = status;
+      pauseButton.textContent = state.paused ? t("resume") : t("pause");
+      statusPill.classList.toggle("paused", state.paused);
+      statusPill.classList.toggle("stopped", !state.started && hasRoute);
+      travelingTo.textContent = nextNodeId ? stopName(nextNodeId) : t("notSelected");
+      nextStop.textContent = followingNodeId ? stopName(followingNodeId) : t("noNextStop");
+      nextEta.textContent = hasRoute ? formatDuration(metrics.toNext) : "--";
+      finalEta.textContent = hasRoute ? formatDuration(metrics.remaining) : "--";
+      arrivalClock.textContent = hasRoute ? formatArrival(metrics.remaining) : "--";
+      remainingDistance.textContent = hasRoute ? t("kmText")(metrics.distanceLeft) : "--";
+      currentLeg.textContent = metrics.currentEdge ? t("legText")(stopName(metrics.currentEdge[0]), stopName(metrics.currentEdge[1])) : t("locatedAt")(stopName(state.currentNode));
+      currentLocationName.textContent = metrics.currentEdge && state.started ? t("betweenText")(stopName(metrics.currentEdge[0]), stopName(metrics.currentEdge[1])) : t("locatedAt")(stopName(locatedId));
+      guideText.textContent = state.language === "zh" ? located.introZh : located.introEn;
+      guideArt.textContent = state.language === "zh" ? located.art : located.shortEn.slice(0, 2).toUpperCase();
+      guideArt.style.background = `radial-gradient(circle at 30% 20%, rgba(255,255,255,.55), transparent 34%), linear-gradient(135deg, ${located.color}, var(--purple))`;
+      progressBar.style.width = `${metrics.progress}%`;
+      progressValue.textContent = `${metrics.progress}%`;
+      progressEl.setAttribute("aria-valuenow", String(metrics.progress));
+      etaValue.textContent = hasRoute ? formatDuration(metrics.remaining) : "--";
+      autoGuideButton.setAttribute("aria-pressed", String(state.autoGuide));
+      renderMap(metrics);
+
+      if (!hasRoute) {
+        routeList.innerHTML = `<div class="empty">${t("emptyRoute")}</div>`;
+        return;
+      }
+
+      routeList.innerHTML = state.route.map((stopId, index) => {
+        const done = index === 0 || (index <= metrics.segmentIndex && state.elapsedSeconds > 0);
+        const current = index === metrics.segmentIndex + 1 && state.started && metrics.progress < 100;
+        const label = current ? t("enRoute") : done ? t("arrived") : turnDirection(state.route[index - 1], stopId, state.route[index + 1]);
+        return `
+          <div class="route-stop ${done ? "done" : ""} ${current ? "current" : ""}">
+            <span class="number">${index + 1}</span>
+            <span class="stop-name">${stopName(stopId)}</span>
+            <span class="mini-status">${label}</span>
+          </div>
+        `;
+      }).join("");
+
+      if (state.autoGuide && locatedId !== state.lastGuideStop) {
+        state.lastGuideStop = locatedId;
+        speakCurrentGuide();
+      }
+    }
+
+    function render() {
+      renderPathSummary();
+      renderTracker();
+    }
+
+    function mapPoint(stopId) {
+      const stop = stopData(stopId);
+      return { x: 54 + stop.x * 1.32, y: 180 - stop.y * 1.08 };
+    }
+
+    function roadPath(fromId, toId) {
+      const from = mapPoint(fromId);
+      const to = mapPoint(toId);
+      return `M ${from.x.toFixed(1)} ${from.y.toFixed(1)} L ${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+    }
+
+    function renderMap(metrics = routeMetrics()) {
+      const vehicle = getVehiclePosition(metrics);
+      mapRoadLayer.innerHTML = roadEdges.map(([from, to]) => `<path class="map-line" d="${roadPath(from, to)}"/>`).join("");
+      mapActiveLayer.innerHTML = routeEdges().map(([from, to]) => `<path class="map-line-active" d="${roadPath(from, to)}"/>`).join("");
+      mapStopLayer.innerHTML = mapStops.map((stop) => {
+        const point = mapPoint(stop.id);
+        const onRoute = state.route.includes(stop.id);
+        const target = stop.id === state.targetNode;
+        const current = stop.id === state.currentNode;
+        const labelY = stop.y >= 90 ? -28 : stop.y <= -100 ? 40 : 34;
+        return `
+          <g class="map-node" transform="translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})">
+            <circle r="${target ? 16 : onRoute ? 13 : 9}" fill="${stop.color}" opacity="${onRoute || current ? "1" : "0.74"}"/>
+            <circle r="4" fill="#fff"/>
+            <text class="map-label" x="0" y="${labelY}" text-anchor="middle">${mapStopName(stop.id)}</text>
+          </g>
+        `;
+      }).join("") + `
+        <g class="map-node" transform="translate(${vehicle.x.toFixed(1)} ${vehicle.y.toFixed(1)})">
+          <circle r="18" fill="#332F3A"/>
+          <path d="M-8 2h16l-3-8H-5zM-5 5h2M3 5h2" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      `;
+    }
+
+    document.querySelectorAll("[data-lang]").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.language = button.dataset.lang;
+        stopVoice();
+        applyLanguage();
+      });
+    });
+
+    document.getElementById("customMode").addEventListener("click", () => setMode("custom"));
+    document.getElementById("tourMode").addEventListener("click", () => setMode("tour"));
+
+    document.getElementById("calculateRoute").addEventListener("click", () => {
+      const value = destinationSelect.value;
+      if (!value) {
+        destinationSelect.focus();
+        return;
+      }
+      state.targetNode = value;
+      calculateBestPath();
+    });
+
+    destinationSelect.addEventListener("change", () => {
+      if (!destinationSelect.value) return;
+      state.targetNode = destinationSelect.value;
+      calculateBestPath();
+    });
+
+    tourView.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-tour]");
+      if (!button) return;
+      state.targetNode = tours[button.dataset.tour].target;
+      destinationSelect.value = state.targetNode;
+      calculateBestPath();
+      setMode("custom");
+    });
+
+    document.getElementById("startJourney").addEventListener("click", () => {
+      if (!state.route.length || state.currentNode === state.targetNode) calculateBestPath();
+      if (state.route.length < 2) return;
+      state.started = true;
+      state.paused = false;
+      state.lastGuideStop = null;
+      pauseButton.textContent = t("pause");
+      render();
+    });
+
+    document.getElementById("clearJourney").addEventListener("click", () => {
+      state.currentNode = "clinic";
+      state.targetNode = "student_dorm";
+      state.route = [];
+      resetTrip();
+      destinationSelect.value = state.targetNode;
+      calculateBestPath();
+    });
+
+    pauseButton.addEventListener("click", () => {
+      if (!state.started) return;
+      state.paused = !state.paused;
+      pauseButton.textContent = state.paused ? t("resume") : t("pause");
+      render();
+    });
+
+    document.getElementById("stopJourney").addEventListener("click", () => {
+      resetTrip();
+      calculateBestPath();
+    });
+
+    speakButton.addEventListener("click", speakCurrentGuide);
+    stopVoiceButton.addEventListener("click", stopVoice);
+    autoGuideButton.addEventListener("click", () => {
+      state.autoGuide = !state.autoGuide;
+      autoGuideButton.setAttribute("aria-pressed", String(state.autoGuide));
+      if (state.autoGuide) speakCurrentGuide();
+    });
+
+    setInterval(() => {
+      if (!state.started || state.paused || state.route.length < 2) return;
+      const before = routeMetrics();
+      state.elapsedSeconds = Math.min(totalSeconds(), state.elapsedSeconds + 20);
+      const after = routeMetrics();
+      if (before.currentEdge && after.segmentIndex > before.segmentIndex) {
+        state.currentNode = before.currentEdge[1];
+      }
+      if (state.elapsedSeconds >= totalSeconds()) {
+        state.currentNode = state.targetNode;
+        state.started = false;
+        state.paused = false;
+        state.elapsedSeconds = totalSeconds();
+        pauseButton.textContent = t("pause");
+      }
+      renderTracker();
+    }, 500);
+
+    applyLanguage();
+    calculateBestPath();</script>
+</body>
+</html>
